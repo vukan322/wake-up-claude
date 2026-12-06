@@ -1,8 +1,11 @@
 [Unit]
-Description=Run Wake up Claude daily
+Description=Run Wake up Claude three times daily
 
 [Timer]
 OnCalendar=*-*-* 08:00:00 Europe/Belgrade
+OnCalendar=*-*-* 13:01:00 Europe/Belgrade
+OnCalendar=*-*-* 18:02:00 Europe/Belgrade
+AccuracySec=1s
 Persistent=true
 Unit=wake-up-claude.service
 

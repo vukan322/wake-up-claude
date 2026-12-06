@@ -1,10 +1,10 @@
 # wake-up-claude
 
-Scheduled browser automation that sends a single message to [claude.ai](https://claude.ai) every morning, starting the usage-limit reset window earlier in the day.
+Scheduled browser automation that sends a single message to [claude.ai](https://claude.ai) three times daily, starting new five-hour usage windows throughout the day.
 
 ## Description
 
-A small Playwright/TypeScript tool that opens Brave, navigates to `claude.ai/new`, sends one message, waits for the response to finish streaming, and closes the window. Triggered daily via a systemd user timer.
+A small Playwright/TypeScript tool that opens Brave, navigates to `claude.ai/new`, sends one message, waits for the response to finish streaming, and closes the window. Triggered three times daily via a systemd user timer, with a small buffer between five-hour usage windows.
 
 ## Suggested GitHub topics
 
@@ -16,7 +16,7 @@ Claude's usage limit resets on a rolling window after your first message of the 
 
 ## How it works
 
-1. A systemd user timer fires daily at a configured time
+1. A systemd user timer fires three times daily at configured times
 2. Playwright launches Brave using an **isolated, dedicated browser profile** — never your daily-driver profile
 3. Closes any stale tabs left over from previous runs, keeping one working tab
 4. It waits for `claude.ai/new` to finish loading
@@ -71,7 +71,28 @@ Environment variables, all optional:
 | `WAKE_UP_CLAUDE_HOME` | Base directory for the isolated profile and logs | `~/.wake-up-claude` |
 | `BRAVE_EXECUTABLE_PATH` | Explicit path to the Brave binary | Auto-detected from common Linux install locations |
 
-The scheduled time is set in `systemd/wake-up-claude.timer`. Edit the `OnCalendar` value and re-run `systemctl --user daemon-reload` to change it.
+### Schedule
+
+The execution schedule is configured in `systemd/wake-up-claude.timer`.
+
+| Execution | Scheduled time | Expected usage window |
+|---|---|---|
+| Morning | 08:00 | 08:00–13:00 |
+| Afternoon | 13:01 | 13:01–18:01 |
+| Evening | 18:02 | 18:02–23:02 |
+
+All times use the `Europe/Belgrade` timezone.
+
+A one-minute buffer is added between usage windows to reduce the risk of submitting a message before the previous window expires.
+
+The schedule is fixed and does not dynamically detect Claude's actual reset time.
+
+To customize the schedule, edit the `OnCalendar` entries and apply the changes:
+
+```bash
+systemctl --user daemon-reload
+systemctl --user restart wake-up-claude.timer
+```
 
 ## Checking status
 
